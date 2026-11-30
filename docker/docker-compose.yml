@@ -1,86 +1,60 @@
 services:
-
   postgres:
     build:
       context: ./postgres
       dockerfile: Dockerfile
-
     container_name: dr-postgres
-
     restart: unless-stopped
-
     ports:
       - "5432:5432"
-
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-
       WALG_S3_PREFIX: s3://${POSTGRES_DB}-backups/wal
       WALG_S3_FORCE_PATH_STYLE: "true"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-    depends_on:
-      - rustfs
-
     networks:
       - dr-net
-
 
   rustfs:
     image: rustfs/rustfs:latest
-
     container_name: dr-rustfs
-
     restart: unless-stopped
-
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
     ports:
       - "9000:9000"
-
     volumes:
       - rustfs_data:/data
-
     networks:
       - dr-net
-
 
   sync:
     build:
       context: .
       dockerfile: ./sync/Dockerfile
-
     container_name: dr-sync
-
     restart: unless-stopped
-
     environment:
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
-      AWS_DEFAULT_REGION: eu-central-1
-
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION}
     volumes:
       - ../src:/app/src
-      - ./sync/jobs.json:/app/src/jobs.json:ro
-      - ./configs/rclone:/root/.config/rclone
-
+      - C:/Users/artyom.arakelyan/.ssh:/tmp/ssh:ro
     working_dir: /app/src
-
-    command: python sync_manager.py
-
+    command: sh -c "python rclone_config.py && tail -f /dev/null"
     depends_on:
       - rustfs
-
     networks:
       - dr-net
 
+networks:
+  dr-net:
 
 volumes:
   postgres_data:
   rustfs_data:
-
-networks:
-  dr-net:
-    driver: bridge

@@ -5,3 +5,6 @@
 **/wireguard/wg_confs/
 **/wireguard/server/
 **/.donoteditthisfile
+__pycache__/
+*.py[cod]
+*$py.class
